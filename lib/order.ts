@@ -1,4 +1,4 @@
-import { MAX_QUANTITY } from "./cart";
+export const MAX_QUANTITY = 99;
 
 export type OrderInputItem = { id: number; quantity: number; priceSatang: number };
 export type OrderInput = { customerName: string; trackCode: string; items: OrderInputItem[] };

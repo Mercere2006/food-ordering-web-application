@@ -2,12 +2,142 @@
 
 import { Minus, Plus, ShoppingBasket, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createOrder } from "@/app/actions/order";
-import { cartTotal, formatPrice, MAX_QUANTITY, sameCart, type CartItem } from "@/lib/cart";
-import { changeFoodQuantity, clearCart, clearSubmittedCart, getCurrentCart, removeFood, setCheckoutPending, useCart, useCheckoutPending } from "@/lib/cart-store";
-import { validateOrderInput, type OrderInput } from "@/lib/order";
+import { MAX_QUANTITY, validateOrderInput, type OrderInput } from "@/lib/order";
 import { saveOrderReceipt } from "@/components/order-tracker";
+
+export type CartFood = { id: number; name: string; priceSatang: number };
+export type CartItem = CartFood & { quantity: number };
+
+export function addToCart(items: CartItem[], food: CartFood): CartItem[] {
+  const existing = items.find((item) => item.id === food.id);
+  if (!existing) return [...items, { ...food, quantity: 1 }];
+  return items.map((item) => item.id === food.id
+    ? { ...food, quantity: Math.min(item.quantity + 1, MAX_QUANTITY) }
+    : item);
+}
+
+export function changeQuantity(items: CartItem[], id: number, change: 1 | -1): CartItem[] {
+  return items.flatMap((item) => {
+    if (item.id !== id) return [item];
+    const quantity = Math.min(item.quantity + change, MAX_QUANTITY);
+    return quantity > 0 ? [{ ...item, quantity }] : [];
+  });
+}
+
+export function removeFromCart(items: CartItem[], id: number): CartItem[] {
+  return items.filter((item) => item.id !== id);
+}
+
+export function cartTotal(items: CartItem[]): number {
+  return items.reduce((total, item) => total + item.priceSatang * item.quantity, 0);
+}
+
+export function sameCart(first: CartItem[], second: CartItem[]): boolean {
+  if (first.length !== second.length) return false;
+  const byId = new Map(second.map((item) => [item.id, item]));
+  return first.every((item) => {
+    const other = byId.get(item.id);
+    return other && other.name === item.name && other.quantity === item.quantity && other.priceSatang === item.priceSatang;
+  });
+}
+
+export function parseStoredCart(value: string | null): CartItem[] {
+  if (!value) return [];
+  try {
+    const stored: unknown = JSON.parse(value);
+    if (!stored || typeof stored !== "object" || !("version" in stored) || stored.version !== 1 || !("items" in stored) || !Array.isArray(stored.items)) return [];
+    const result: CartItem[] = [];
+    const seen = new Set<number>();
+    for (const item of stored.items) {
+      if (!item || typeof item !== "object") continue;
+      const { id, name, priceSatang, quantity } = item;
+      if (!Number.isSafeInteger(id) || id <= 0 || seen.has(id) || typeof name !== "string" || !name.trim() || name.length > 100 || !Number.isSafeInteger(priceSatang) || priceSatang < 0 || priceSatang > 9_999_999_999 || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) continue;
+      result.push({ id, name, priceSatang, quantity });
+      seen.add(id);
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+export function formatPrice(satang: number): string {
+  return new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(satang / 100);
+}
+
+const STORAGE_KEY = "food-ordering-cart-v1";
+const EMPTY_CART: CartItem[] = [];
+const listeners = new Set<() => void>();
+let cachedCart: CartItem[] = EMPTY_CART;
+let cachedValue: string | null | undefined;
+let memoryOnly = false;
+let checkoutPending = false;
+
+function getSnapshot(): CartItem[] {
+  if (memoryOnly) return cachedCart;
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    if (value !== cachedValue) {
+      cachedValue = value;
+      cachedCart = parseStoredCart(value);
+    }
+  } catch {
+    memoryOnly = true;
+  }
+  return cachedCart;
+}
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function save(items: CartItem[]) {
+  const value = JSON.stringify({ version: 1, items });
+  cachedCart = items;
+  cachedValue = value;
+  if (!memoryOnly) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, value);
+    } catch {
+      memoryOnly = true;
+    }
+  }
+  listeners.forEach((notify) => notify());
+}
+
+export function useCart(): CartItem[] {
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_CART);
+}
+
+export function useCheckoutPending(): boolean {
+  return useSyncExternalStore(subscribe, () => checkoutPending, () => false);
+}
+
+export function setCheckoutPending(pending: boolean) {
+  checkoutPending = pending;
+  listeners.forEach((notify) => notify());
+}
+
+export function addFood(food: CartFood) { save(addToCart(getSnapshot(), food)); }
+export function changeFoodQuantity(id: number, change: 1 | -1) { save(changeQuantity(getSnapshot(), id, change)); }
+export function removeFood(id: number) { save(removeFromCart(getSnapshot(), id)); }
+export function clearCart() { save([]); }
+export function getCurrentCart(): CartItem[] { return getSnapshot(); }
+export function clearSubmittedCart(submitted: CartItem[]): boolean {
+  if (!sameCart(getSnapshot(), submitted)) return false;
+  save([]);
+  return true;
+}
 
 type Attempt = { fingerprint: string; trackCode: string };
 const ATTEMPT_KEY = "food-ordering-pending-order-v1";

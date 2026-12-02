@@ -1,5 +1,9 @@
-import { isOrderNumber, isTrackingCode } from "@/lib/order-tracking";
+import { isOrderNumber } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
+
+function isTrackingCode(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{12}$/.test(value);
+}
 
 const headers = { "Cache-Control": "no-store, private" };
 

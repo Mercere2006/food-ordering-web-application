@@ -3,8 +3,21 @@
 import { ArrowLeft, ArrowRight, Check, Clock3, RefreshCw, Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { formatPrice } from "@/lib/cart";
-import { isOrderNumber, type TrackedOrder, type TrackingStatus } from "@/lib/order-tracking";
+import { isOrderNumber, type TrackingStatus } from "@/lib/order-tracking";
+
+type TrackedOrder = {
+  orderNumber: number;
+  customerName: string;
+  status: TrackingStatus;
+  totalSatang: number;
+  createdAt: string;
+  completedAt: string | null;
+  items: Array<{ name: string; quantity: number; priceSatang: number }>;
+};
+
+function formatPrice(satang: number): string {
+  return new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(satang / 100);
+}
 
 export function formatOrderNumber(orderNumber: number): string {
   return `#ORD-${String(orderNumber).padStart(3, "0")}`;

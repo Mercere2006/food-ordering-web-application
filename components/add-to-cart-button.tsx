@@ -1,7 +1,7 @@
 "use client";
 
-import { MAX_QUANTITY, type CartFood } from "@/lib/cart";
-import { addFood, useCart, useCheckoutPending } from "@/lib/cart-store";
+import { MAX_QUANTITY } from "@/lib/order";
+import { addFood, useCart, useCheckoutPending, type CartFood } from "@/components/cart-panel";
 
 export function AddToCartButton({ food }: { food: CartFood }) {
   const items = useCart();

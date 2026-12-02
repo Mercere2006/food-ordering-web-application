@@ -7,10 +7,15 @@ import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CartPanel } from "@/components/cart-panel";
 import { FoodImage } from "@/components/food-image";
 import { SiteHeader } from "@/components/site-header";
-import { selectedCategoryId } from "@/lib/menu-filter";
 import { prisma } from "@/lib/prisma";
 
 type MenuSearchParams = Promise<{ category?: string | string[] }>;
+
+function selectedCategoryId(value: string | string[] | undefined, categories: ReadonlyArray<{ id: number }>): number | null {
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && categories.some((category) => category.id === id) ? id : null;
+}
 
 function availableImage(imageUrl: string): string | null {
   if (imageUrl.startsWith("https://")) return imageUrl;

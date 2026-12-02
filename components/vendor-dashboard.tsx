@@ -11,8 +11,11 @@ import {
   Store,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { formatPrice } from "@/lib/cart";
 import { type TrackingStatus } from "@/lib/order-tracking";
+
+function formatPrice(satang: number): string {
+  return new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(satang / 100);
+}
 
 type VendorFilter = "all" | TrackingStatus;
 type VendorOrderItem = { name: string; quantity: number; priceSatang?: number };

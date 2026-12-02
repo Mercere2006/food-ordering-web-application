@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addToCart, changeQuantity, removeFromCart, cartTotal, parseStoredCart, sameCart } from "../lib/cart.ts";
+process.env.DATABASE_URL = "mysql://test@127.0.0.1:1/test";
+const cartModule = await import("../components/cart-panel.tsx");
+const { addToCart, changeQuantity, removeFromCart, cartTotal, parseStoredCart, sameCart } = cartModule.addToCart ? cartModule : cartModule.default;
 
 const basil = { id: 1, name: "ข้าวกะเพราไก่", priceSatang: 6500 };
 const tea = { id: 18, name: "ชาเขียว", priceSatang: 4550 };
