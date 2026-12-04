@@ -144,7 +144,6 @@ export default function Home({ searchParams }: { searchParams: MenuSearchParams 
               <path d="M 50 72 C 62 60 75 60 80 65 C 75 75 65 78 50 72 Z" fill="#829673" opacity="0.8" />
             </svg>
             <div className="relative z-[2] max-w-[540px] px-10 py-[34px] max-[700px]:max-w-full max-[700px]:px-5 max-[700px]:py-6 [&_h1]:m-0 [&_h1]:text-[clamp(28px,3.6vw,44px)] [&_h1]:leading-[1.22] [&_h1]:font-black [&_h1]:tracking-[-.02em] [&_h1]:text-[#182838] max-[700px]:[&_h1]:text-[26px]">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#cbdde9] bg-[#ffffffcc] px-3 py-1 text-[11px] font-bold tracking-[.02em] text-[#175685]">🍽️ สั่งอาหารออนไลน์</span>
               <div className="relative mb-0.5 inline-block">
                 <h1 id="hero-heading">อิ่มจานโปรด</h1>
                 <svg className="absolute -bottom-1.5 left-[8%] h-[11px] w-[84%]" viewBox="0 0 120 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
