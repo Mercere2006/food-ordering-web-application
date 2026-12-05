@@ -63,9 +63,8 @@ async function main() {
     assert.equal(trackedBody.order.orderNumber, order.id);
     assert.equal("trackCode" in trackedBody.order, false);
     const byNumber = await trackOrder(request(JSON.stringify({ orderNumber: order.id })));
-    assert.equal(byNumber.status, 200);
-    assert.equal((await byNumber.json()).order.orderNumber, order.id);
-    assert.equal((await trackOrder(request(JSON.stringify({ orderNumber: 4294967295 })))).status, 404);
+    assert.equal(byNumber.status, 400, "an order number alone must not disclose the order");
+    assert.equal((await trackOrder(request(JSON.stringify({ orderNumber: 4294967295 })))).status, 400);
     assert.equal((await trackOrder(request(JSON.stringify({ orderNumber: 0 })))).status, 400);
     assert.equal((await trackOrder(request(JSON.stringify({ orderNumber: 1.5 })))).status, 400);
     assert.equal((await trackOrder(request(JSON.stringify({ orderNumber: "1" })))).status, 400);
@@ -109,6 +108,8 @@ async function main() {
     assert.deepEqual(concurrent.map((response) => response.status).sort(), [200, 409], "only one stale update may succeed");
     assert.equal((await findTrackedOrder(input.trackCode))?.status, "preparing");
     assert.equal((await vendorPatch(vendorRequest("PATCH", { id: order.id, status: "preparing" }))).status, 200);
+    assert.equal((await findTrackedOrder(input.trackCode))?.status, "ready");
+    assert.equal((await vendorPatch(vendorRequest("PATCH", { id: order.id, status: "pending" }))).status, 409, "cannot move back to an earlier state");
     assert.equal((await findTrackedOrder(input.trackCode))?.status, "ready");
     assert.equal((await vendorPatch(vendorRequest("PATCH", { id: order.id, status: "ready" }))).status, 200);
     const completed = await findTrackedOrder(input.trackCode);

@@ -1,4 +1,3 @@
-import { isOrderNumber } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
 
 function isTrackingCode(value: unknown): value is string {
@@ -16,18 +15,17 @@ export async function POST(request: Request) {
   }
   if (!body || typeof body !== "object") return Response.json({ message: "กรุณาตรวจสอบหมายเลขออเดอร์" }, { status: 400, headers });
   const trackCode = "trackCode" in body && isTrackingCode(body.trackCode) ? body.trackCode : null;
-  const orderNumber = "orderNumber" in body && isOrderNumber(body.orderNumber) ? body.orderNumber : null;
-  if ((trackCode === null) === (orderNumber === null)) return Response.json({ message: "กรุณาตรวจสอบหมายเลขออเดอร์" }, { status: 400, headers });
+  if (trackCode === null) return Response.json({ message: "กรุณาตรวจสอบหมายเลขออเดอร์" }, { status: 400, headers });
   try {
     const saved = await prisma.order.findUnique({
-      where: trackCode !== null ? { trackCode } : { id: orderNumber! },
+      where: { trackCode },
       select: {
         id: true, trackCode: true, customerName: true, status: true, total: true, createdAt: true, updatedAt: true,
         items: { select: { foodName: true, quantity: true, price: true }, orderBy: { id: "asc" } },
       },
     });
     // MySQL อาจค้นหาโดยไม่แยกตัวพิมพ์เล็ก–ใหญ่ แต่รหัสออเดอร์ต้องตรงกันทุกตัว
-    if (!saved || (trackCode !== null && saved.trackCode !== trackCode)) return Response.json({ message: "ไม่พบออเดอร์ กรุณาตรวจสอบหมายเลขออเดอร์" }, { status: 404, headers });
+    if (!saved || saved.trackCode !== trackCode) return Response.json({ message: "ไม่พบออเดอร์ กรุณาตรวจสอบหมายเลขออเดอร์" }, { status: 404, headers });
     const order = {
       orderNumber: saved.id,
       customerName: saved.customerName,
